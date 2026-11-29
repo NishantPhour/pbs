@@ -424,9 +424,7 @@ class PrescribedBurn(Audit):
                 logger.info('Ongoing Record Already Exists (Burn) - not copied (268b today to 268b tomorrow). Record {}, today {}, tomorrow {}'.format(obj.fire_idd, dt, tomorrow))
                 continue
             try:
-                # Delete acknowledgements BEFORE setting pk to None (fix: requires original pk to delete related records)
-                obj.acknowledgements.all().delete()
-                
+                                
                 # NOW prepare for copy by removing the primary key
                 # obj.pk = None
                 # obj.date = tomorrow
@@ -450,6 +448,7 @@ class PrescribedBurn(Audit):
                 obj.approval_268b_status_modified = now
                 obj.rolled = True
                 obj.save()
+                obj.acknowledgements.all().delete()
                 count += 1
                 logger.info('Ongoing Record copied (268b today to 268b tomorrow). Record {}, today {}, tomorrow {}'.format(obj.fire_idd, dt, tomorrow))
             except Exception as e:
