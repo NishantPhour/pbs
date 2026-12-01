@@ -82,7 +82,7 @@
         {% include "admin/prescription/prescription/display_errors.html" with errors=adminform.form.non_field_errors %}
     {% endif %}
 </span></div>
-<form action="" method="post">{% csrf_token %}
+<form action="" method="post" id="prescription-form">{% csrf_token %}
 <table class="table table-bordered table-striped table-condensed">
     <tbody>
         <tr>
@@ -228,6 +228,58 @@
 </table>
 
 {% block submit_buttons_bottom %}{% submit_row %}{% endblock %}
+
+{% if add %}
+<p id="prescription-saving" class="mb-0 me-auto" role="status" aria-live="polite"></p>
+<script>
+(() => {
+    const form = document.getElementById('prescription-form');
+    const status = document.getElementById('prescription-saving');
+    const toolbar = form.querySelector('.navbar .container');
+    if (toolbar) toolbar.prepend(status);
+    let submitting = false;
+    let disabledButtons = [];
+    let submittedButton;
+
+    function resetSubmission() {
+        submitting = false;
+        disabledButtons.forEach(button => { button.disabled = false; });
+        disabledButtons = [];
+        if (submittedButton) submittedButton.remove();
+        submittedButton = null;
+        status.textContent = '';
+    }
+
+    form.addEventListener('submit', event => {
+        if (submitting) {
+            event.preventDefault();
+            return;
+        }
+        if (event.defaultPrevented) return;
+        submitting = true;
+        if (event.submitter && event.submitter.name) {
+            submittedButton = document.createElement('input');
+            submittedButton.type = 'hidden';
+            submittedButton.name = event.submitter.name;
+            submittedButton.value = event.submitter.value;
+            form.appendChild(submittedButton);
+        }
+        disabledButtons = Array.from(form.querySelectorAll(
+            'input[type="submit"]:not(:disabled), button[type="submit"]:not(:disabled)'
+        ));
+        disabledButtons.forEach(button => { button.disabled = true; });
+        status.textContent = 'Saving prescription. Please wait...';
+        setTimeout(() => {
+            if (event.defaultPrevented) resetSubmission();
+        }, 0);
+    });
+
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) resetSubmission();
+    });
+})();
+</script>
+{% endif %}
 
 {% if adminform.first_field and add %}
    <script type="text/javascript">document.getElementById("{{ adminform.first_field.id_for_label }}").focus();</script>
