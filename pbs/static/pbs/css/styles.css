@@ -127,6 +127,16 @@ a#id_delete_button {
     margin-bottom: 5px;
 }
 
+/* Django's actions.js toggles this class; the Bootstrap theme doesn't define it. */
+.actions .hidden {
+    display: none !important;
+}
+
+/* Offer cross-page selection even before any rows have been checked. */
+.actions .action-counter:not(.hidden) ~ .question {
+    display: inline !important;
+}
+
 ul#actionnav {
     background-color: #E3EFFF;
 }

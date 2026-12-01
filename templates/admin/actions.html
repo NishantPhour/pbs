@@ -5,11 +5,11 @@
     {% if actions_selection_counter %}
         <span class="action-counter" data-actions-icnt="{{ cl.result_list|length }}">{{ selection_note }}</span>
         {% if cl.result_count != cl.result_list|length %}
-        <span class="all d-none">{{ selection_note_all }}</span>
-        <span class="question d-none">
+        <span class="all hidden">{{ selection_note_all }}</span>
+        <span class="question hidden">
             <a href="javascript:;" title="{% trans "Click here to select the objects across all pages" %}">{% blocktrans with cl.result_count as total_count %}Select all {{ total_count }} {{ module_name }}{% endblocktrans %}</a>
         </span>
-        <span class="clear d-none"><a href="javascript:;">{% trans "Clear selection" %}</a></span>
+        <span class="clear hidden"><a href="javascript:;">{% trans "Clear selection" %}</a></span>
         {% endif %}
     {% endif %}
 </div>
@@ -19,6 +19,13 @@
         el.classList.add('form-select', 'form-select-sm');
         el.style.width = 'auto';
         el.style.display = 'inline-block';
+    });
+    document.querySelectorAll('div.actions span.question a').forEach(function(link) {
+        link.addEventListener('click', function() {
+            const toggle = document.getElementById('action-toggle');
+            // Select the current page before Django selects across all pages.
+            if (!toggle.checked) toggle.click();
+        }, {capture: true});
     });
 })();
 </script>
