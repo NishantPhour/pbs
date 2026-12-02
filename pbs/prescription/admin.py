@@ -767,17 +767,22 @@ class PrescriptionAdmin(DetailAdmin, BaseAdmin):
         return TemplateResponse(request, self.corporate_approval_template,
                                 context)
 
+    @transaction.atomic
     def endorse(self, request, object_id, extra_context=None):
         """
         View to manage endorsement of an ePFP.
         """
         obj = self.get_object(request, unquote(object_id))
+        if request.method == 'POST':
+            # Serialize submissions before checking which roles are still available.
+            obj = Prescription.objects.select_for_update().get(pk=obj.pk)
 
         title = "Endorse this ePFP"
         if obj.endorsement_status == obj.ENDORSEMENT_DRAFT:
             title = "Submit for endorsement"
 
         form = AddEndorsementForm(request.POST or None, request=request)
+        form.fields['role'].queryset = obj.not_endorsed_endorsing_roles
 
         if request.method == 'POST':
             url = reverse('admin:prescription_prescription_detail',
@@ -813,6 +818,12 @@ class PrescriptionAdmin(DetailAdmin, BaseAdmin):
                     endorsement.save()
                     group = Group.objects.get(name='ePFP Application Administrator')
                     assign_perm('delete_endorsement', group, endorsement)
+                else:
+                    self.message_user(
+                        request, _("Endorsement was not saved. %s") %
+                        form.errors.as_text(), level=messages.ERROR)
+                    return HttpResponseRedirect(reverse(
+                        'admin:prescription_prescription_endorse', args=[str(obj.id)]))
 
                 # check that all needed endorsements are there
                 if obj.all_reviewed:
@@ -835,8 +846,6 @@ class PrescriptionAdmin(DetailAdmin, BaseAdmin):
                     self.message_user(
                         request, "Successfully added endorsement.")
                 return HttpResponseRedirect(url)
-
-        form.fields['role'].queryset = obj.not_endorsed_endorsing_roles
 
         group = Group.objects.get(name='ePFP Application Administrator')
         for endorsement in obj.endorsement_set.all():
