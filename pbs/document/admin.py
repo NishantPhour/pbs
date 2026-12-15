@@ -209,7 +209,9 @@ class DocumentAdmin(SavePrescriptionMixin, PrescriptionMixin,
                 self.save_model(request, new_object, form, False)
                 return self.response_add(request, new_object)
             else:
-                messages.error(request, "Was that a supported file type? Or some fields missing?")
+                for errors in form.errors.values():
+                    for error in errors:
+                        messages.error(request, error)
                 base_url = reverse('admin:document_document_add',
                                    args=[str(prescription_id)])
                 # querystring = "?tag={d[tag]}".format(d=request.POST)
