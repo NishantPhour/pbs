@@ -6,11 +6,10 @@ import os
 from swingers.models.auth import Audit
 from swingers import models
 from django.utils import timezone
-from django.core.exceptions import ValidationError
 from django.db.models import Max, Q
 from smart_selects.db_fields import ChainedForeignKey
 
-from pbs.document.fields import ContentTypeRestrictedFileField, validate_document_filename
+from pbs.document.fields import ContentTypeRestrictedFileField, sanitize_document_filename
 from pbs.document.utils import get_dimensions
 from pbs.prescription.models import Prescription
 import datetime
@@ -27,15 +26,15 @@ def content_file_name(self, filename):
         extension = "zip"
     else:
         extension = "pdf"
-    path = "uploads/{0}/{0}_{1}_{2}_{3}.{4}".format(
-        str(self.prescription.season).strip().replace("/", "_"),
+    season = sanitize_document_filename(str(self.prescription.season).strip())
+    filename = "{0}_{1}_{2}_{3}.{4}".format(
+        season,
         self.prescription.burn_id,
         self.descriptor.strip().replace(" ", "_"),
         timezone.localtime(self.document_created).isoformat(
         ).rsplit(".")[0].replace(":", "")[:-7],
         extension)
-    validate_document_filename(path)
-    return path
+    return "uploads/{0}/{1}".format(season, sanitize_document_filename(filename))
 
 
 
@@ -136,15 +135,6 @@ class Document(Audit):
     document_archived = models.BooleanField(default=False, verbose_name="Archived Document")
 
     objects = TagManager()
-
-    def clean(self):
-        super().clean()
-        if self.custom_tag or self.tag_id is not None:
-            try:
-                validate_document_filename(self.descriptor)
-            except ValidationError as error:
-                field = 'custom_tag' if self.custom_tag else 'tag'
-                raise ValidationError({field: error})
 
     def save(self, *args, **kwargs):
         super(Document, self).save(*args, **kwargs)

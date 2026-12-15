@@ -1,4 +1,5 @@
 import os
+import re
 import logging
 import shutil
 import subprocess
@@ -14,12 +15,8 @@ import tempfile
 logger = logging.getLogger(__name__)
 
 
-def validate_document_filename(value):
-    if ',' in value:
-        raise ValidationError(
-            'Commas are not allowed in filenames or descriptors.',
-            code='comma_in_document_filename',
-        )
+def sanitize_document_filename(value):
+    return re.sub(r'[^A-Za-z0-9._-]', '_', value)
 
 
 class ContentTypeRestrictedFileField(FileField):
@@ -38,16 +35,14 @@ class ContentTypeRestrictedFileField(FileField):
         super(ContentTypeRestrictedFileField, self).__init__(*args, **kwargs)
 
     def generate_filename(self, instance, filename):
-        validate_document_filename(filename)
-        return super().generate_filename(instance, filename)
+        return super().generate_filename(instance, sanitize_document_filename(filename))
 
     def clean(self, *args, **kwargs):
         data = super(ContentTypeRestrictedFileField, self).clean(*args,
                                                                  **kwargs)
-        validate_document_filename(data.name)
         upload = data.file
         content_type = upload.content_type
-        fname = os.path.basename(data.path)
+        fname = sanitize_document_filename(os.path.basename(data.path))
         workdir = tempfile.mkdtemp()
         zip_types = ['application/zip', 'application/x-zip-compressed']
         # with open(os.path.join(workdir, fname), "w") as fin:
