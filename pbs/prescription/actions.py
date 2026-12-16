@@ -565,8 +565,8 @@ def archive_documents(modeladmin, request, queryset):
         'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
     }
 
+    request.current_app = modeladmin.admin_site.name
     return TemplateResponse(
-        request, "admin/document/document/archive_documents.html",
-        context, current_app=app_label)
+        request, "admin/document/document/archive_documents.html", context)
 
 archive_documents.short_description = gettext_lazy("Archive documents")
