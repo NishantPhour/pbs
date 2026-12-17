@@ -55,3 +55,4 @@ uwsgi.ini
 pbs/scripts/eofy_data
 pbs/scripts/data/
 
+.vscode/settings.json
