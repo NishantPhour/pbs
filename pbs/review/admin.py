@@ -34,6 +34,7 @@ import os
 from django.template.loader import render_to_string
 from django.template import RequestContext
 from django.db.models import Q
+from django.db.models.functions import Lower
 import subprocess
 from django.db import IntegrityError
 from django.db.models.deletion import ProtectedError
@@ -43,6 +44,15 @@ from pbs.utils.pdf import PdflatexResult
 
 import logging
 logger = logging.getLogger('pbs')
+
+
+def order_fireload_by_name(burns):
+    return burns.order_by(
+        Lower('prescription__name'),
+        Lower('fire_name'),
+        'id',
+    )
+
 
 class BurnStateAdmin(DetailAdmin, BaseAdmin):
     """
@@ -1596,9 +1606,9 @@ class PrescribedBurnAdmin(DetailAdmin, BaseAdmin):
             'report_date': report_date.strftime('%d %b %Y'),
             'state_regional_manager': datetime.now().strftime('%H:%M'),
             'qs_planned_burns': planned_burns.order_by('prescription__burn_id'),
-            'qs_fireload': fireload.order_by('prescription__burn_id'),
+            'qs_fireload': order_fireload_by_name(fireload),
             'qs_planned_burns_rdo': planned_burns_rdo.order_by('prescription__burn_id'),
-            'qs_fireload_rdo': fireload_rdo.order_by('prescription__burn_id'),
+            'qs_fireload_rdo': order_fireload_by_name(fireload_rdo),
             'acknow_records': acknow_records,
             'active_records': self.active_records(report_date, region),
             'current': obj,
